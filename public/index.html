@@ -4,16 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>QuizSolver v2.3.9</title>
+<title>QuizSolver v2.3.10</title>
 <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
+<body data-tab="attach">
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">Q</div>
       <div class="brand-text">
-        <h1>QuizSolver <span class="ver-chip">v2.3.9</span></h1>
+        <h1>QuizSolver <span class="ver-chip">v2.3.10</span></h1>
         <div class="meta" id="meta">读取配置…</div>
       </div>
     </div>
@@ -44,7 +44,8 @@
         <button id="refresh" class="ghost" type="button">刷新标签页</button>
         <button id="diag" class="ghost" type="button">诊断页面</button>
       </div>
-      <div id="tabs" class="tablist"><div class="hint">点「刷新标签页」列出当前已打开的页面。</div></div>
+      <div id="tabsConn" class="connline hidden"></div>
+      <div id="tabs" class="tablist"><div class="hint">正在检测浏览器调试端口…</div></div>
       <pre id="diagOut" class="diagout" hidden></pre>
     </div>
 
@@ -114,33 +115,40 @@
     <div id="status" class="status" role="status"></div>
   </section>
 
-  <section class="card usage" id="usageCard">
-    <div class="usage-head">
-      <div class="usage-title"><b>模型用量与余额</b><span class="hint" id="usageWhen"></span></div>
-      <button id="usageRefresh" class="ghost small" type="button">刷新</button>
-    </div>
-    <div class="usage-grid">
-      <div class="usage-cell"><div class="usage-label">模型余额</div><div class="usage-val" id="usageBalance">—</div><div class="usage-sub" id="usageBalanceSub"></div></div>
-      <div class="usage-cell"><div class="usage-label">累计 Token</div><div class="usage-val" id="usageTotal">—</div><div class="usage-sub" id="usageTotalSub"></div></div>
-      <div class="usage-cell"><div class="usage-label">今日 Token</div><div class="usage-val" id="usageToday">—</div><div class="usage-sub" id="usageTodaySub"></div></div>
-      <div class="usage-cell"><div class="usage-label">累计花费</div><div class="usage-val" id="usageCost">—</div><div class="usage-sub" id="usageCostSub"></div></div>
-    </div>
-    <div class="usage-detail" id="usageDetail"></div>
-    <div class="usage-manual">
-      <div class="um-title">手动设置 <span>不填则使用 config.json 的值</span></div>
-      <label class="um-field"><span>手填余额</span><input id="manualBalance" type="number" step="0.01" placeholder="例如 12.5" /></label>
-      <label class="um-field"><span>输入单价 <i>/ 每百万 token</i></span><input id="priceIn" type="number" step="0.01" placeholder="0" /></label>
-      <label class="um-field"><span>输出单价 <i>/ 每百万 token</i></span><input id="priceOut" type="number" step="0.01" placeholder="0" /></label>
-      <label class="um-field um-cur"><span>币种</span><select id="priceCurrency"><option value="CNY">CNY ¥</option><option value="USD">USD $</option></select></label>
-      <div class="um-actions">
-        <button id="saveUsageCfg" class="ghost" type="button">保存设置</button>
-        <button id="resetUsage" class="ghost danger" type="button">清零累计</button>
+  <details class="card usage" id="usageCard">
+    <summary class="usage-head">
+      <span class="usage-title">
+        <b>模型用量与余额</b>
+        <span class="usage-quick" id="usageQuick">读取中…</span>
+        <span class="hint" id="usageWhen"></span>
+      </span>
+      <span class="fold-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="usage-body">
+      <div class="usage-tools"><button id="usageRefresh" class="ghost small" type="button">刷新用量</button></div>
+      <div class="usage-grid">
+        <div class="usage-cell"><div class="usage-label">模型余额</div><div class="usage-val" id="usageBalance">—</div><div class="usage-sub" id="usageBalanceSub"></div></div>
+        <div class="usage-cell"><div class="usage-label">累计 Token</div><div class="usage-val" id="usageTotal">—</div><div class="usage-sub" id="usageTotalSub"></div></div>
+        <div class="usage-cell"><div class="usage-label">今日 Token</div><div class="usage-val" id="usageToday">—</div><div class="usage-sub" id="usageTodaySub"></div></div>
+        <div class="usage-cell"><div class="usage-label">累计花费</div><div class="usage-val" id="usageCost">—</div><div class="usage-sub" id="usageCostSub"></div></div>
       </div>
-      <div class="um-msg"><span class="hint" id="priceModel"></span><span class="hint" id="usageCfgMsg"></span></div>
+      <div class="usage-detail" id="usageDetail"></div>
+      <div class="usage-manual">
+        <div class="um-title">手动设置 <span>不填则使用 config.json 的值</span></div>
+        <label class="um-field"><span>手填余额</span><input id="manualBalance" type="number" step="0.01" placeholder="例如 12.5" /></label>
+        <label class="um-field"><span>输入单价 <i>/ 每百万 token</i></span><input id="priceIn" type="number" step="0.01" placeholder="0" /></label>
+        <label class="um-field"><span>输出单价 <i>/ 每百万 token</i></span><input id="priceOut" type="number" step="0.01" placeholder="0" /></label>
+        <label class="um-field um-cur"><span>币种</span><select id="priceCurrency"><option value="CNY">CNY ¥</option><option value="USD">USD $</option></select></label>
+        <div class="um-actions">
+          <button id="saveUsageCfg" class="ghost" type="button">保存设置</button>
+          <button id="resetUsage" class="ghost danger" type="button">清零累计</button>
+        </div>
+        <div class="um-msg"><span class="hint" id="priceModel"></span><span class="hint" id="usageCfgMsg"></span></div>
+      </div>
+      <p class="hint usage-note">Token 统计来自每次模型响应返回的 usage（识图、解题、复核都会计入），累计保存在 out/usage.json。
+        余额优先调用服务商的余额接口（DeepSeek 官方支持）；没有余额接口的服务可以在上面手填余额。</p>
     </div>
-    <p class="hint usage-note">Token 统计来自每次模型响应返回的 usage（识图、解题、复核都会计入），累计保存在 out/usage.json。
-      余额优先调用服务商的余额接口（DeepSeek 官方支持）；没有余额接口的服务可以在上面手填余额。</p>
-  </section>
+  </details>
 
   <section id="results" class="results" aria-live="polite">
     <div class="empty-state" id="emptyState">

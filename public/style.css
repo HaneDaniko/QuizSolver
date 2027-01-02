@@ -242,6 +242,9 @@ button:focus-visible, .tab:focus-visible, .tabrow:focus-visible, .drop:focus-vis
 .ghost.danger:hover { border-color: rgba(255, 120, 112, .45); background: rgba(255, 120, 112, .12); color: #ffb4ae; }
 
 /* ---------- 标签页列表 ---------- */
+.connline { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 10px; color: var(--muted-2); font-size: 11.8px; line-height: 1.5; }
+.connline::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 7px rgba(63, 209, 132, .6); }
+.connline .ep { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #aebcd4; font: 11px "Cascadia Mono", Consolas, monospace; }
 .tablist { display: flex; flex-direction: column; gap: 6px; max-height: 280px; margin-top: 12px; overflow: auto; }
 .tabrow {
   display: flex;
@@ -317,6 +320,19 @@ button:focus-visible, .tab:focus-visible, .tabrow:focus-visible, .drop:focus-vis
   background: rgba(0, 0, 0, .2);
   font: 11px "Cascadia Mono", Consolas, monospace;
 }
+/* 附加模式自动重连时的温和提示（不闪红） */
+.alert.wait { border-color: rgba(231, 176, 74, .24); background: rgba(231, 176, 74, .055); color: #d6c6a6; }
+.alert.wait .a-ico { background: transparent; color: var(--warn); }
+.alert.wait .a-title { color: #eccb87; }
+.alert.wait .a-hint { color: #b9a98c; }
+.alert.wait .a-more { color: #bcaf96; }
+.alert.wait .a-more summary { color: #dac499; }
+.wait-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); animation: waitPulse 1.8s ease-out infinite; }
+@keyframes waitPulse {
+  0% { box-shadow: 0 0 0 0 rgba(231, 176, 74, .45); }
+  70% { box-shadow: 0 0 0 7px rgba(231, 176, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(231, 176, 74, 0); }
+}
 
 /* ---------- 图片拖放 ---------- */
 .drop {
@@ -382,6 +398,12 @@ button:focus-visible, .tab:focus-visible, .tabrow:focus-visible, .drop:focus-vis
 
 /* ---------- 主操作 ---------- */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+/* 图片模式不需要网页作答设置，也不显示监测按钮 */
+body[data-tab="image"]:not(.watching) .settings,
+body[data-tab="image"]:not(.watching) #watch,
+body[data-tab="image"]:not(.watching) #watchHint,
+body[data-tab="image"]:not(.watching) #watchStatus { display: none; }
+body[data-tab="image"] .actions { grid-template-columns: 1fr; }
 .primary {
   width: 100%;
   padding: 12px 16px;
@@ -554,11 +576,20 @@ button:focus-visible, .tab:focus-visible, .tabrow:focus-visible, .drop:focus-vis
 .diagout[hidden] { display: none; }
 
 /* ---------- 用量与余额 ---------- */
-.usage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.usage-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.usage-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; user-select: none; list-style: none; outline: none; }
+.usage-head::-webkit-details-marker { display: none; }
+.usage-head:focus-visible { border-radius: 8px; box-shadow: 0 0 0 3px rgba(91, 147, 255, .18); }
+.usage-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .usage-title b { font-size: 13.5px; font-weight: 650; letter-spacing: .1px; }
 .usage-title .hint { margin: 0; color: var(--muted-2); font-size: 11px; }
-.usage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.usage-quick { color: #b9c7de; font-size: 12px; font-variant-numeric: tabular-nums; }
+.fold-chev { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 11px; line-height: 1; transition: transform .2s, border-color .15s, color .15s; }
+.fold-chev::before { content: "▾"; }
+.usage[open] .fold-chev { transform: rotate(180deg); }
+.usage-head:hover .fold-chev { border-color: var(--line-strong); color: #fff; }
+.usage-body { margin-top: 6px; }
+.usage-tools { display: flex; justify-content: flex-end; margin-top: 2px; }
+.usage-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .usage-cell {
   position: relative;
   min-width: 0;
@@ -645,6 +676,8 @@ button:focus-visible, .tab:focus-visible, .tabrow:focus-visible, .drop:focus-vis
   .options.sub { grid-template-columns: 1fr 1fr; }
   .actions { grid-template-columns: 1fr; }
   .usage-head { align-items: flex-start; }
+  .usage-title { gap: 3px 8px; }
+  .usage-quick { font-size: 11.5px; }
   .usage-grid { gap: 8px; }
   .usage-cell { padding: 10px 10px 10px 12px; }
   .usage-val { font-size: 17px; }

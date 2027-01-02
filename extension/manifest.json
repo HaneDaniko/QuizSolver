@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "QuizSolver",
-  "version": "2.3.9",
+  "version": "2.3.10",
   "description": "读取当前标签页的题目，交给本地服务识别与推理。支持「只看答案」的实时监测模式，也支持自动点选。",
   "permissions": [
     "activeTab",

@@ -1,6 +1,6 @@
 {
   "name": "quiz-solver",
-  "version": "2.3.9",
+  "version": "2.3.10",
   "private": true,
   "description": "网页 / 图片选择题自动识别与推理作答工具（支持逐题自动下一题、视觉坐标点击）",
   "main": "server.js",

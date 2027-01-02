@@ -16,7 +16,7 @@ const DEFAULT_SERVER = 'http://127.0.0.1:7788';
  * 两个数字就会不一致，popup 直接提示用户去重新加载。
  * 这个坑很隐蔽——用户会以为「功能没生效」，其实是浏览器在跑几天前的旧代码。
  */
-const BUILD_VERSION = '2.3.9';
+const BUILD_VERSION = '2.3.10';
 
 /**
  * 正在监测的标签页（tabId → {url, since, opts}）。

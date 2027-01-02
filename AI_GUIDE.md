@@ -1,7 +1,7 @@
 # quiz-solver · AI 操作手册
 
 > 读者：AI Agent（不是人类教程）。目标：不用读源码就能调用、排错、验证。
-> 项目根：`quiz-solver/`，版本见 `package.json`（当前 2.3.9）。运行环境：Windows + Node（本机 v24），唯一依赖 `playwright-core`（已装在本目录 `node_modules/`）。
+> 项目根：`quiz-solver/`，版本见 `package.json`（当前 2.3.10）。运行环境：Windows + Node（本机 v24），唯一依赖 `playwright-core`（已装在本目录 `node_modules/`）。
 > 人类向文档在 `README.md`；本文件只写「AI 要执行需要知道的事」。
 
 如果你想进行 Pull Requests 相关动作。请阅读 PullRequestAttentions.md
@@ -179,7 +179,7 @@ const result = await run({
 
 **监测（`runWatch`）**：间隔下限 800ms；`maxMs` 下限 10s；`watchOnce` 识别出题即 break；URL 变了会跟随（attach 且给了 pageMatch 时切到匹配新标签页）；退出 `result.ok = questions.length>0`，无题时 error=「监测结束，期间没有识别到选择题」。
 
-**浏览器附加前提**：Chromium 136+ 禁止默认 profile 开调试端口 → 必须独立 `--user-data-dir`。一键启动：`node open-browser.js [url] [--channel msedge] [--port N] [--profile dir]`（Chrome 默认 9222 / `~/.quiz-solver-profile-chrome`；Edge 9223 / `~/.quiz-solver-profile-msedge`）。扩展（`extension/`，MV3，version 2.3.9）可替代：加载解压目录 → 点图标/右键/`Alt+Shift+S`（作答）/`Alt+Shift+W`（监测）；permissions 含 `debugger`（扩展里用 CDP 做真实鼠标）。
+**浏览器附加前提**：Chromium 136+ 禁止默认 profile 开调试端口 → 必须独立 `--user-data-dir`。一键启动：`node open-browser.js [url] [--channel msedge] [--port N] [--profile dir]`（Chrome 默认 9222 / `~/.quiz-solver-profile-chrome`；Edge 9223 / `~/.quiz-solver-profile-msedge`）。扩展（`extension/`，MV3，version 2.3.10）可替代：加载解压目录 → 点图标/右键/`Alt+Shift+S`（作答）/`Alt+Shift+W`（监测）；permissions 含 `debugger`（扩展里用 CDP 做真实鼠标）。
 
 ## 6. 排错表
 

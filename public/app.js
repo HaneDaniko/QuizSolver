@@ -25,13 +25,14 @@ fetch('/api/config')
     if (c.recognizeMode && $('#recognizeMode')) $('#recognizeMode').value = c.recognizeMode;
     state.endpoint = c.attachURL || 'http://127.0.0.1:9222';
     $('#endpoint').value = state.endpoint;
+    refreshTabs({ auto: true });
     if (c.hasKey === false) {
       $('#status').innerHTML = '<span class="err">未检测到 API 密钥：请编辑 config.json 填写 apiKey 后重启服务。</span>';
     } else if (c.hasVisionKey === false) {
       $('#status').innerHTML = '<span class="err">未配置视觉模型密钥：图片模式需要 vision.apiKey（网址/网页模式可退回文本解析）。</span>';
     }
   })
-  .catch(() => {});
+  .catch(() => { refreshTabs({ auto: true }); });
 
 /* ---------- 标签页 ---------- */
 const tabButtons = Array.from(document.querySelectorAll('.tab'));
@@ -43,10 +44,11 @@ function activateTab(btn) {
     b.tabIndex = on ? 0 : -1;
   });
   state.tab = btn.dataset.tab;
+  document.body.dataset.tab = state.tab;
   $('#pane-attach').classList.toggle('hidden', state.tab !== 'attach');
   $('#pane-url').classList.toggle('hidden', state.tab !== 'url');
   $('#pane-image').classList.toggle('hidden', state.tab !== 'image');
-  if (state.tab === 'attach' && !$('#tabs').dataset.loaded) refreshTabs();
+  if (state.tab === 'attach' && !$('#tabs').dataset.loaded) refreshTabs({ auto: true });
 }
 tabButtons.forEach((btn, i) => {
   btn.addEventListener('click', () => activateTab(btn));
@@ -65,10 +67,21 @@ tabButtons.forEach((btn, i) => {
 tabButtons.forEach((b) => { b.tabIndex = b.classList.contains('active') ? 0 : -1; });
 
 /* ---------- 已打开的标签页 ---------- */
-$('#refresh').addEventListener('click', refreshTabs);
+let tabsSeq = 0;
+let tabsConnected = false;
+
+function tabsStamp() {
+  return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+}
+
+$('#refresh').addEventListener('click', () => refreshTabs());
 $('#diag').addEventListener('click', runDiagnose);
 $('#endpoint').addEventListener('change', () => {
-  state.endpoint = $('#endpoint').value.trim() || 'http://127.0.0.1:9222';
+  const next = $('#endpoint').value.trim() || 'http://127.0.0.1:9222';
+  // 失焦/点击刷新按钮时浏览器可能再次触发 change；端口没变就不要把刚选好的页面清掉
+  if (next === state.endpoint) return;
+  state.endpoint = next;
+  state.selected = '';
   refreshTabs();
 });
 
@@ -124,14 +137,39 @@ async function runDiagnose() {
   }
 }
 
-async function refreshTabs() {
+async function refreshTabs(opts = {}) {
+  const auto = !!opts.auto;
+  const seq = ++tabsSeq;
   const box = $('#tabs');
-  box.innerHTML = '<div class="hint">连接中…</div>';
+  const conn = $('#tabsConn');
+  if (conn) conn.classList.add('hidden');
+  const keep = auto && (box.querySelector('.alert.wait') || box.querySelector('.tabrow'));
+  if (!keep) box.innerHTML = '<div class="hint">正在检测浏览器调试端口…</div>';
   try {
     const res = await fetch('/api/tabs?endpoint=' + encodeURIComponent(state.endpoint));
     const data = await res.json();
+    if (seq !== tabsSeq) return;
     if (!data.ok) {
+      tabsConnected = false;
+      delete box.dataset.loaded;
       const full = String(data.error || '连接失败');
+      if (auto) {
+        const wait = box.querySelector('.alert.wait');
+        if (wait) {
+          const note = wait.querySelector('.retry-note');
+          if (note) note.textContent = `上次检查 ${tabsStamp()} · 每 5 秒自动重试`;
+          return;
+        }
+        box.innerHTML =
+          `<div class="alert wait" role="status">` +
+          `<span class="a-ico" aria-hidden="true"><span class="wait-dot"></span></span>` +
+          `<div class="a-body"><div class="a-title">等待浏览器调试端口</div>` +
+          `<div>暂时连不上 <code>${escapeHtml(state.endpoint)}</code>。先运行 <code>npm run open-browser</code> 启动一个可附加的浏览器，或安装 <code>extension/</code> 扩展；连上后标签页列表会自动出现。</div>` +
+          `<div class="a-hint retry-note">上次检查 ${tabsStamp()} · 每 5 秒自动重试</div>` +
+          `<details class="a-more"><summary>查看详细错误</summary><div>${escapeHtml(full)}</div></details>` +
+          `</div></div>`;
+        return;
+      }
       const cut = full.indexOf('。');
       const brief = cut > 0 ? full.slice(0, cut + 1) : full;
       box.innerHTML =
@@ -147,10 +185,19 @@ async function refreshTabs() {
       return;
     }
     if (!data.tabs.length) {
-      box.innerHTML = '<div class="hint">浏览器里没有可用的页面，请先打开题目页。</div>';
+      tabsConnected = false;
+      delete box.dataset.loaded;
+      box.innerHTML =
+        `<div class="alert wait" role="status">` +
+        `<span class="a-ico" aria-hidden="true"><span class="wait-dot"></span></span>` +
+        `<div class="a-body"><div class="a-title">已连接浏览器，等待题目页</div>` +
+        `<div>请在浏览器里打开题目页面，列表会自动刷新。</div>` +
+        `<div class="a-hint retry-note">上次检查 ${tabsStamp()} · 每 5 秒自动重试</div></div></div>`;
       return;
     }
-    box.dataset.loaded = '1';
+    const usable = data.tabs.filter((t) => !t.junk);
+    tabsConnected = usable.length > 0;
+    box.dataset.loaded = usable.length > 0 ? '1' : '';
     box.innerHTML = data.tabs
       .map((t, i) => {
         const host = (() => { try { return new URL(t.url).host; } catch (_) { return ''; } })();
@@ -184,18 +231,35 @@ async function refreshTabs() {
       });
     });
 
-    const usable = data.tabs.filter((t) => !t.junk);
     if (!usable.length) {
+      state.selected = '';
       box.insertAdjacentHTML(
         'beforeend',
-        '<div class="hint">现在只有浏览器自带的页面。请在浏览器里打开题目页，然后点上面的「刷新标签页」。</div>'
+        '<div class="hint">现在只有浏览器自带的页面。请在浏览器里打开题目页，列表会自动刷新。</div>'
       );
-    } else if (data.picked && data.reason !== 'match') {
-      const hit = [...box.querySelectorAll('.tabrow')].find((r) => r.dataset.url === data.picked);
-      if (hit) hit.classList.add('sel');
-      state.selected = data.picked;
+    } else {
+      if (conn) {
+        conn.innerHTML = `已连接 <span class="ep">${escapeHtml(state.endpoint)}</span> · ${usable.length} 个可选题页`;
+        conn.classList.remove('hidden');
+      }
+      // 自动刷新时保留用户原先选中的页面
+      if (state.selected) {
+        const prev = [...box.querySelectorAll('.tabrow')].find(
+          (r) => r.dataset.url === state.selected && r.dataset.junk !== '1'
+        );
+        if (prev) prev.classList.add('sel');
+        else state.selected = '';
+      }
+      if (!state.selected && data.picked && data.reason !== 'match') {
+        const hit = [...box.querySelectorAll('.tabrow')].find((r) => r.dataset.url === data.picked);
+        if (hit) hit.classList.add('sel');
+        state.selected = data.picked;
+      }
     }
   } catch (e) {
+    if (seq !== tabsSeq) return;
+    tabsConnected = false;
+    delete box.dataset.loaded;
     box.innerHTML = `<div class="err">${escapeHtml(e.message)}</div>`;
   }
 }
@@ -315,6 +379,7 @@ let watchAbort = null;
 
 function setWatchBtn(on) {
   watching = on;
+  document.body.classList.toggle('watching', on);
   const b = $('#watch');
   if (!b) return;
   b.classList.toggle('on', on);
@@ -409,6 +474,7 @@ function handleEvent(evt) {  if (evt.type === 'progress' || evt.stage) {
   if (evt.type === 'result') {
     setProgress(1);
     renderResult(evt.result);
+    loadUsage(false);
   }
 }
 
@@ -487,6 +553,7 @@ function renderWatch(questions, message) {
       <div class="hint">${stamp} · 程序不会点击页面，选项和翻页由你自己操作</div>
     </div>${cards}`;
   setStatus(message || `已更新（${questions.length} 道题）`);
+  loadUsage(false);
 }
 
 /* ---------- 结果渲染 ---------- */
@@ -606,6 +673,7 @@ async function loadUsage(refresh) {
   } catch (e) {
     $('#usageBalance').textContent = '—';
     $('#usageBalanceSub').textContent = '读取用量失败：' + e.message;
+    if ($('#usageQuick')) $('#usageQuick').textContent = '用量读取失败';
   }
 }
 
@@ -624,26 +692,29 @@ function renderUsage(u, b) {
   $('#usageCost').textContent = priced ? money(t.cost, cur) : '未配置单价';
   $('#usageCostSub').textContent = priced ? '按 config.json 的 pricing 折算（估算）' : '在下方填写每百万 token 单价后自动估算';
 
-  if (b === null) return; // 只刷新 token 统计时不动余额显示
-  // 余额：手填优先显示，同时列出各服务商自动查询结果
-  const manual = b && b.manual;
-  const provs = (b && b.providers) || [];
-  const okProv = provs.find((p) => p.supported);
-  if (okProv) {
-    $('#usageBalance').textContent = money(okProv.total, okProv.currency);
-    $('#usageBalance').className = 'usage-val ' + (okProv.total > 0 ? 'ok' : 'err');
-    $('#usageBalanceSub').textContent = `${okProv.label} · ${okProv.baseURL} · 赠送 ${okProv.granted} / 充值 ${okProv.toppedUp}` + (okProv.cached ? ' · 缓存' : '');
-  } else if (manual) {
-    $('#usageBalance').textContent = money(manual.amount, manual.currency);
-    $('#usageBalance').className = 'usage-val';
-    $('#usageBalanceSub').textContent = '手填余额' + (manual.note ? ' · ' + manual.note : '') + (provs.length ? ' · ' + provs[0].error : '');
-  } else if (provs.length) {
-    $('#usageBalance').textContent = '不可查询';
-    $('#usageBalance').className = 'usage-val warn';
-    $('#usageBalanceSub').textContent = (provs[0].label || '') + '：' + (provs[0].error || '服务商未提供余额接口') + '，可在下方手填余额';
-  } else {
-    $('#usageBalance').textContent = '—';
-    $('#usageBalanceSub').textContent = '未配置模型密钥';
+  // b === null 表示只刷新 token 统计，此时不动余额显示；
+  // 但明细、更新时间、手填区仍然要更新，不能提前 return。
+  if (b !== null) {
+    // 余额：手填优先显示，同时列出各服务商自动查询结果
+    const manual = b && b.manual;
+    const provs = (b && b.providers) || [];
+    const okProv = provs.find((p) => p.supported);
+    if (okProv) {
+      $('#usageBalance').textContent = money(okProv.total, okProv.currency);
+      $('#usageBalance').className = 'usage-val ' + (okProv.total > 0 ? 'ok' : 'err');
+      $('#usageBalanceSub').textContent = `${okProv.label} · ${okProv.baseURL} · 赠送 ${okProv.granted} / 充值 ${okProv.toppedUp}` + (okProv.cached ? ' · 缓存' : '');
+    } else if (manual) {
+      $('#usageBalance').textContent = money(manual.amount, manual.currency);
+      $('#usageBalance').className = 'usage-val';
+      $('#usageBalanceSub').textContent = '手填余额' + (manual.note ? ' · ' + manual.note : '') + (provs.length ? ' · ' + provs[0].error : '');
+    } else if (provs.length) {
+      $('#usageBalance').textContent = '不可查询';
+      $('#usageBalance').className = 'usage-val warn';
+      $('#usageBalanceSub').textContent = (provs[0].label || '') + '：' + (provs[0].error || '服务商未提供余额接口') + '，可在下方手填余额';
+    } else {
+      $('#usageBalance').textContent = '—';
+      $('#usageBalanceSub').textContent = '未配置模型密钥';
+    }
   }
   const detail = [];
   const models = Object.entries(u.byModel || {}).sort((a, b2) => b2[1].total - a[1].total);
@@ -662,6 +733,15 @@ function renderUsage(u, b) {
     if (first && document.activeElement !== $('#priceIn')) $('#priceIn').value = first.input != null ? first.input : '';
     if (first && document.activeElement !== $('#priceOut')) $('#priceOut').value = first.output != null ? first.output : '';
     if (u.pricing.currency && $('#priceCurrency')) $('#priceCurrency').value = u.pricing.currency;
+  }
+  // 收起状态下的速览：今日 / 累计 / 今日花费，优先显示手填或查询到的余额
+  if ($('#usageQuick')) {
+    const balText = ($('#usageBalance').textContent || '').trim();
+    const bal = balText && balText !== '—' ? `余额 ${balText} · ` : '';
+    $('#usageQuick').textContent =
+      bal +
+      `今日 ${fmtNum(today.total)} token · 累计 ${fmtNum(t.total)} token` +
+      (priced ? ` · 今日 ${money(today.cost, cur)}` : '');
   }
 }
 
@@ -717,5 +797,8 @@ if ($('#usageCard')) {
   });
 }
 
-/* 首次进入自动列出标签页 */
-refreshTabs();
+/* 每 5 秒自动重试附加模式；连上并列出可选题页后停止（首次调用在配置加载后发起） */
+setInterval(() => {
+  if (state.tab !== 'attach' || document.hidden || tabsConnected) return;
+  refreshTabs({ auto: true });
+}, 5000);

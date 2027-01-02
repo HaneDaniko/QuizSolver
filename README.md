@@ -2,7 +2,7 @@
 
 > 浏览器扩展 + 本地服务：自动识别网页里的选择题 / 填空题 / 大题（解答题），推理出答案，并可在页面上自动作答或点选。
 
-![Version](https://img.shields.io/badge/version-2.3.9-blue)
+![Version](https://img.shields.io/badge/version-2.3.10-blue)
 ![Node](https://img.shields.io/badge/node-%E2%89%A5%2018-brightgreen)
 ![Platform](https://img.shields.io/badge/browser-Chrome%20%7C%20Edge-blue)
 
@@ -188,6 +188,13 @@ test/                回归测试（node test/<name>.js）
 ```
 
 ## 版本更新日志
+
+### v2.3.10（2027.01.02）
+
+Pull Requests from Dr-Jeerry
+- 网页界面默认的「已打开的网页」标签页更安静：未启动浏览器调试端口时不再弹大块红色报错，改为一行暖色提示，标明每 5 秒自动重试；浏览器连上后标签页列表自动出现，连上后显示连接状态行。
+- 用量与余额卡片默认收起，标题栏一行显示「今日 / 累计 token」速览，点击标题或箭头展开完整明细；静默刷新（`b = null`）时也会更新明细、更新时间和收起时的速览。
+- 「图片模式」隐藏网页专用的作答设置和实时监测按钮，只保留主按钮并占满一行；**已选题目页不会因为端点输入框失焦再次触发 `change` 而被清空**。
 
 ### v2.3.9（2026.12.31）
 
